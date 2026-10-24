@@ -1,0 +1,121 @@
+# policy-mutation-test
+
+Mutation testing for policy-as-code. It makes small deliberate mistakes in your
+policies, such as flipping `==` to `!=` or removing a `not`, and runs your existing
+tests against each broken copy. Every change your tests fail to notice points to a
+missing test.
+
+> **Status: early prototype.** Rego (OPA) only, two mutation operators, tested on
+> small sample policies. It has not been run against real-world policy repositories
+> yet. Expect rough edges and breaking changes.
+
+## Why
+
+Passing policy tests only show that the cases you wrote work. They do not show
+whether the tests would catch a policy that was weakened. Mutation testing is a
+well-known technique for ordinary code; this project applies it to policy
+languages.
+
+## Quick start
+
+Requires Go 1.26 or newer. No `opa` binary is needed; OPA is built in.
+
+```
+go install github.com/cvas22/policy-mutation-test/cmd/policy-mutation-test@latest
+policy-mutation-test run ./policies
+```
+
+Or from a checkout:
+
+```
+make build
+./policy-mutation-test run testdata/document-access-weak-tests
+```
+
+Example output:
+
+```
+Mutants: 5   Killed: 1   Survived: 4   Invalid: 0
+Score: 20%
+
+Survivors (no test failed):
+  document_access.rego:10  replaced equal with neq
+  document_access.rego:11  replaced equal with neq
+  document_access.rego:12  removed `not`
+  document_access.rego:15  replaced gt with lte
+```
+
+Each survivor is a change that left every test green. Add a test that exercises that
+line and the survivor disappears.
+
+## Usage
+
+```
+policy-mutation-test run <policy-dir> [flags]
+
+  --engine     policy engine (default "opa")
+  --format     text or json (default "text")
+  --min-score  exit with status 1 if the score is below this percentage
+  --workers    mutants to run in parallel (default: number of CPUs)
+  --timeout    per-mutant timeout (default 30s)
+```
+
+Exit status: `0` success, `1` score below `--min-score`, `2` usage or load error.
+
+Rego files must use v1 syntax (`if`, `contains`). Tests are the usual `test_*` rules
+in `*_test.rego` files. The tests must pass on the unmodified policies, otherwise the
+run stops with an error.
+
+## How it works
+
+1. Parse every `.rego` file with OPA's own parser.
+2. Run the tests once on the original policies as a baseline.
+3. For each mutation site, copy the syntax tree, change that one node, and run the
+   tests in-process.
+4. A mutant is **killed** if any test fails or errors (or times out), **survived** if
+   all tests pass, and **invalid** if the result does not compile.
+5. Score is `killed / (killed + survived)`.
+
+Current mutation operators:
+
+| Operator | Change |
+|---|---|
+| `flip-comparison` | `==`/`!=`, `<`/`>=`, `>`/`<=` |
+| `remove-not` | drops a `not` |
+
+Some mutants may behave identically to the original policy (equivalent mutants). Those
+show up as survivors that no test could ever catch; ignore them.
+
+## Project layout
+
+```
+cmd/policy-mutation-test/   command-line entry point
+internal/core/              runs mutants in parallel and computes the score
+internal/engine/            the adapter interface every policy language implements
+internal/engine/opa/        Rego adapter and mutation operators
+testdata/                   sample policies with strong and weak test suites
+```
+
+## Adding a policy engine
+
+Implement `engine.Engine` and `engine.Project` from `internal/engine/engine.go`,
+register the engine in `cmd/policy-mutation-test/main.go`, and add a strong and a weak
+sample under `testdata/` with a test that checks the expected scores. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Roadmap
+
+- More Rego mutation operators (drop a condition, change a constant).
+- Kyverno, Conftest/Gatekeeper and Cedar adapters.
+- Engine auto-detection and a SARIF output format.
+- Prebuilt release binaries and a GitHub Action.
+
+## Contributing
+
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
+and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, see
+[SECURITY.md](SECURITY.md).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
