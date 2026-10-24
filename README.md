@@ -1,4 +1,6 @@
-# policy-mutation-test
+<p align="center">
+  <img src="assets/logo-wordmark.svg" alt="policy-mutation-test" width="560">
+</p>
 
 [![CI](https://github.com/cvas22/policy-mutation-test/actions/workflows/ci.yml/badge.svg)](https://github.com/cvas22/policy-mutation-test/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
