@@ -6,12 +6,16 @@ This project is a pre-1.0 prototype. Only the latest commit on `main` receives f
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for security problems. Use GitHub's private
-vulnerability reporting: go to the **Security** tab of this repository and choose
-**Report a vulnerability**.
+Please do not open a public issue for security problems.
+
+1. Use GitHub's private vulnerability reporting: open the **Security** tab of this
+   repository and choose **Report a vulnerability**.
+2. If that option is not shown, contact a maintainer from [MAINTAINERS.md](MAINTAINERS.md)
+   through their GitHub profile and ask for a private channel. Do not post details publicly.
 
 Include what you found, how to reproduce it, and the affected version. You should get
-an acknowledgement within a week.
+an acknowledgement within a week. Fixes land on `main` and are noted in the
+[changelog](CHANGELOG.md).
 
 ## Scope notes
 

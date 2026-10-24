@@ -1,5 +1,8 @@
 # policy-mutation-test
 
+[![CI](https://github.com/cvas22/policy-mutation-test/actions/workflows/ci.yml/badge.svg)](https://github.com/cvas22/policy-mutation-test/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 Mutation testing for policy-as-code. It makes small deliberate mistakes in your
 policies, such as flipping `==` to `!=` or removing a `not`, and runs your existing
 tests against each broken copy. Every change your tests fail to notice points to a
@@ -62,6 +65,31 @@ policy-mutation-test run <policy-dir> [flags]
 
 Exit status: `0` success, `1` score below `--min-score`, `2` usage or load error.
 
+### JSON output
+
+`--format json` prints one JSON object, which is easier to feed into CI dashboards:
+
+```json
+{
+  "total": 5, "killed": 1, "survived": 4, "invalid": 0, "score": 20,
+  "outcomes": [
+    {"file": "document_access.rego", "line": 10, "operator": "flip-comparison",
+     "desc": "replaced equal with neq", "site": 1, "status": "survived"}
+  ]
+}
+```
+
+`status` is `killed`, `survived` or `invalid`. `site` is the index of the mutation
+site within `file`. Paths are printed as given on the command line.
+
+### Using it in CI
+
+Fail the build when the tests are too weak:
+
+```
+policy-mutation-test run ./policies --min-score 80
+```
+
 Rego files must use v1 syntax (`if`, `contains`). Tests are the usual `test_*` rules
 in `*_test.rego` files. The tests must pass on the unmodified policies, otherwise the
 run stops with an error.
@@ -85,6 +113,17 @@ Current mutation operators:
 
 Some mutants may behave identically to the original policy (equivalent mutants). Those
 show up as survivors that no test could ever catch; ignore them.
+
+## Known limitations
+
+- Rego only, and only Rego v1 syntax.
+- Only comparison flips and `not` removal are mutated. Rules, constants and boolean
+  logic are not touched yet.
+- Each mutant runs the whole test suite; there is no per-test selection, so large
+  policy sets take longer.
+- Policies are evaluated with OPA's real built-ins, including ones that can read the
+  environment or call the network. Run on trusted policies only.
+- Validated so far only on the small samples in `testdata/`, not on real policy repos.
 
 ## Project layout
 
@@ -115,6 +154,10 @@ sample under `testdata/` with a test that checks the expected scores. See
 Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
 and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, see
 [SECURITY.md](SECURITY.md).
+
+## Maintainers
+
+See [MAINTAINERS.md](MAINTAINERS.md).
 
 ## License
 
