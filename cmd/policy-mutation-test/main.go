@@ -41,14 +41,15 @@ func main() {
 		fmt.Fprintf(os.Stderr, "unknown engine %q\n", *eng)
 		os.Exit(2)
 	}
+	var logger *slog.Logger
+	if *verbose {
+		logger = slog.New(slog.NewTextHandler(os.Stderr, nil))
+		logger.Info("starting", "engine", *eng, "dir", dir, "format", *format, "min-score", *minScore)
+	}
 	p, err := e.Load(dir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(2)
-	}
-	var logger *slog.Logger
-	if *verbose {
-		logger = slog.New(slog.NewTextHandler(os.Stderr, nil))
 	}
 	r, err := core.Run(context.Background(), p, core.Options{Workers: *workers, Timeout: *timeout, Logger: logger})
 	if err != nil {

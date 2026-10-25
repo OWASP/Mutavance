@@ -3,8 +3,10 @@ package core
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cvas22/policy-mutation-test/internal/engine"
@@ -36,13 +38,29 @@ func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
+	began := time.Now()
 	log.Info("running baseline tests")
 	if err := p.Baseline(ctx); err != nil {
+		log.Error("baseline failed", "err", err)
 		return nil, err
 	}
+	log.Info("baseline passed", "took", time.Since(began).Round(time.Millisecond))
 	muts := p.Mutations()
 	out := make([]Outcome, len(muts))
+	perFile := map[string]int{}
+	perOp := map[string]int{}
+	for _, m := range muts {
+		perFile[m.File]++
+		perOp[m.Operator]++
+	}
+	for f, n := range perFile {
+		log.Info("mutation sites", "file", f, "count", n)
+	}
+	for op, n := range perOp {
+		log.Info("mutation operator", "operator", op, "count", n)
+	}
 	log.Info("generated mutants", "count", len(muts), "workers", max(opts.Workers, 1), "timeout", opts.Timeout)
+	var done atomic.Int64
 
 	workers := max(opts.Workers, 1)
 	jobs := make(chan int)
@@ -61,8 +79,12 @@ func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
 					log.Warn("mutant invalid", "file", muts[i].File, "line", muts[i].Line, "desc", muts[i].Desc, "err", err)
 				}
 				out[i] = Outcome{Mutation: muts[i], Status: st.String()}
-				log.Info("mutant done", "n", i+1, "of", len(muts), "status", out[i].Status,
-					"file", muts[i].File, "line", muts[i].Line, "desc", muts[i].Desc, "took", time.Since(start).Round(time.Millisecond))
+				log.Info("mutant done", "done", done.Add(1), "of", len(muts), "status", out[i].Status,
+					"operator", muts[i].Operator, "file", muts[i].File, "line", muts[i].Line, "desc", muts[i].Desc,
+					"took", time.Since(start).Round(time.Millisecond))
+				if out[i].Status == "survived" {
+					log.Warn("mutant survived: no test failed", "file", muts[i].File, "line", muts[i].Line, "desc", muts[i].Desc)
+				}
 			}
 		}()
 	}
@@ -86,5 +108,7 @@ func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
 	if n := r.Killed + r.Survived; n > 0 {
 		r.Score = 100 * float64(r.Killed) / float64(n)
 	}
+	log.Info("run complete", "total", r.Total, "killed", r.Killed, "survived", r.Survived, "invalid", r.Invalid,
+		"score", fmt.Sprintf("%.0f%%", r.Score), "took", time.Since(began).Round(time.Millisecond))
 	return r, nil
 }
