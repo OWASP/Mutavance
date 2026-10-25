@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"log/slog"
 	"os"
 	"runtime"
 	"time"
@@ -20,7 +21,7 @@ var engines = map[string]engine.Engine{
 
 func main() {
 	if len(os.Args) < 3 || os.Args[1] != "run" {
-		fmt.Fprintln(os.Stderr, "usage: policy-mutation-test run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s]")
+		fmt.Fprintln(os.Stderr, "usage: policy-mutation-test run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose]")
 		os.Exit(2)
 	}
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
@@ -29,6 +30,7 @@ func main() {
 	minScore := fs.Float64("min-score", 0, "exit 1 if the mutation score is below this percentage")
 	workers := fs.Int("workers", runtime.NumCPU(), "parallel mutants")
 	timeout := fs.Duration("timeout", 30*time.Second, "per-mutant timeout")
+	verbose := fs.Bool("verbose", false, "log progress to stderr")
 	dir := os.Args[2]
 	if err := fs.Parse(os.Args[3:]); err != nil {
 		os.Exit(2)
@@ -39,12 +41,17 @@ func main() {
 		fmt.Fprintf(os.Stderr, "unknown engine %q\n", *eng)
 		os.Exit(2)
 	}
+	var logger *slog.Logger
+	if *verbose {
+		logger = slog.New(slog.NewTextHandler(os.Stderr, nil))
+		logger.Info("starting", "engine", *eng, "dir", dir, "format", *format, "min-score", *minScore)
+	}
 	p, err := e.Load(dir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(2)
 	}
-	r, err := core.Run(context.Background(), p, core.Options{Workers: *workers, Timeout: *timeout})
+	r, err := core.Run(context.Background(), p, core.Options{Workers: *workers, Timeout: *timeout, Logger: logger})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(2)
