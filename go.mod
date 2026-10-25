@@ -2,6 +2,8 @@ module github.com/cvas22/policy-mutation-test
 
 go 1.26.0
 
+toolchain go1.26.10
+
 require github.com/open-policy-agent/opa v1.21.0
 
 require (

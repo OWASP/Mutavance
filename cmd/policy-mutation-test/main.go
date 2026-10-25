@@ -30,7 +30,9 @@ func main() {
 	workers := fs.Int("workers", runtime.NumCPU(), "parallel mutants")
 	timeout := fs.Duration("timeout", 30*time.Second, "per-mutant timeout")
 	dir := os.Args[2]
-	fs.Parse(os.Args[3:])
+	if err := fs.Parse(os.Args[3:]); err != nil {
+		os.Exit(2)
+	}
 
 	e, ok := engines[*eng]
 	if !ok {
@@ -49,7 +51,10 @@ func main() {
 	}
 
 	if *format == "json" {
-		json.NewEncoder(os.Stdout).Encode(r)
+		if err := json.NewEncoder(os.Stdout).Encode(r); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(2)
+		}
 	} else {
 		fmt.Printf("Mutants: %d   Killed: %d   Survived: %d   Invalid: %d\nScore: %.0f%%\n",
 			r.Total, r.Killed, r.Survived, r.Invalid, r.Score)
