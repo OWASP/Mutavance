@@ -3,6 +3,7 @@ package core
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -27,14 +28,21 @@ type Report struct {
 type Options struct {
 	Workers int
 	Timeout time.Duration
+	Logger  *slog.Logger // optional; nil discards logs
 }
 
 func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
+	log := opts.Logger
+	if log == nil {
+		log = slog.New(slog.DiscardHandler)
+	}
+	log.Info("running baseline tests")
 	if err := p.Baseline(ctx); err != nil {
 		return nil, err
 	}
 	muts := p.Mutations()
 	out := make([]Outcome, len(muts))
+	log.Info("generated mutants", "count", len(muts), "workers", max(opts.Workers, 1), "timeout", opts.Timeout)
 
 	workers := max(opts.Workers, 1)
 	jobs := make(chan int)
@@ -44,13 +52,17 @@ func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
+				start := time.Now()
 				mctx, cancel := context.WithTimeout(ctx, opts.Timeout)
 				st, err := p.Run(mctx, muts[i])
 				cancel()
 				if err != nil {
 					st = engine.Invalid
+					log.Warn("mutant invalid", "file", muts[i].File, "line", muts[i].Line, "desc", muts[i].Desc, "err", err)
 				}
 				out[i] = Outcome{Mutation: muts[i], Status: st.String()}
+				log.Info("mutant done", "n", i+1, "of", len(muts), "status", out[i].Status,
+					"file", muts[i].File, "line", muts[i].Line, "desc", muts[i].Desc, "took", time.Since(start).Round(time.Millisecond))
 			}
 		}()
 	}
