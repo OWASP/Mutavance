@@ -19,6 +19,13 @@ func (s Status) String() string {
 	return [...]string{"survived", "killed", "invalid"}[s]
 }
 
+// Result describes what happened when the tests ran against one mutant.
+type Result struct {
+	Status   Status
+	KilledBy []string // tests that failed or errored
+	Reason   string   // why the status was reached, in one line
+}
+
 // Mutation identifies one small change to one policy file.
 type Mutation struct {
 	File     string `json:"file"`
@@ -36,10 +43,11 @@ type Engine interface {
 
 // Project is a loaded set of policies. Run must be safe for concurrent use.
 type Project interface {
-	// Baseline runs the unmodified tests and errors if they do not all pass.
-	Baseline(ctx context.Context) error
+	// Baseline runs the unmodified tests and returns their names. It errors,
+	// naming the failures, if they do not all pass.
+	Baseline(ctx context.Context) ([]string, error)
 	// Mutations lists every mutant that can be generated, in a stable order.
 	Mutations() []Mutation
 	// Run applies one mutation to a private copy and runs the tests against it.
-	Run(ctx context.Context, m Mutation) (Status, error)
+	Run(ctx context.Context, m Mutation) (Result, error)
 }

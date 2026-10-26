@@ -17,7 +17,9 @@ type fake struct {
 	runErr      map[int]error
 }
 
-func (f fake) Baseline(context.Context) error { return f.baselineErr }
+func (f fake) Baseline(context.Context) ([]string, error) {
+	return []string{"pkg.test_a", "pkg.test_b"}, f.baselineErr
+}
 
 func (f fake) Mutations() []engine.Mutation {
 	out := make([]engine.Mutation, len(f.statuses))
@@ -27,8 +29,13 @@ func (f fake) Mutations() []engine.Mutation {
 	return out
 }
 
-func (f fake) Run(_ context.Context, m engine.Mutation) (engine.Status, error) {
-	return f.statuses[m.Site], f.runErr[m.Site]
+func (f fake) Run(_ context.Context, m engine.Mutation) (engine.Result, error) {
+	st := f.statuses[m.Site]
+	res := engine.Result{Status: st, Reason: "reason " + st.String()}
+	if st == engine.Killed {
+		res.KilledBy = []string{"pkg.test_a"}
+	}
+	return res, f.runErr[m.Site]
 }
 
 var opts = core.Options{Workers: 3, Timeout: time.Second}
@@ -80,5 +87,21 @@ func TestNoMutantsGivesZeroScore(t *testing.T) {
 	r, err := core.Run(context.Background(), fake{}, opts)
 	if err != nil || r.Score != 0 || r.Total != 0 {
 		t.Fatalf("got %+v, %v", r, err)
+	}
+}
+
+func TestReportCarriesTestsAndPerMutantDetails(t *testing.T) {
+	r, err := core.Run(context.Background(), fake{statuses: []engine.Status{engine.Killed, engine.Survived}}, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Tests) != 2 || r.Tests[0] != "pkg.test_a" {
+		t.Errorf("tests = %v, want the baseline test names", r.Tests)
+	}
+	if o := r.Outcomes[0]; len(o.KilledBy) != 1 || o.KilledBy[0] != "pkg.test_a" || o.Reason != "reason killed" {
+		t.Errorf("killed outcome lacks details: %+v", o)
+	}
+	if o := r.Outcomes[1]; len(o.KilledBy) != 0 || o.Reason != "reason survived" {
+		t.Errorf("survived outcome has wrong details: %+v", o)
 	}
 }

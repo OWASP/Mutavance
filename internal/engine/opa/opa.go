@@ -83,45 +83,75 @@ func parseModule(path, src string) (*ast.Module, error) {
 
 func (p *project) Mutations() []engine.Mutation { return p.mutations }
 
-func (p *project) Baseline(ctx context.Context) error {
-	st, err := p.runTests(ctx, p.mods)
-	if err != nil {
-		return err
+func (p *project) Baseline(ctx context.Context) ([]string, error) {
+	res, names := p.runTests(ctx, p.mods)
+	switch res.Status {
+	case engine.Invalid:
+		return nil, fmt.Errorf("the unmodified policies %s", res.Reason)
+	case engine.Killed:
+		return nil, fmt.Errorf("tests fail on the unmodified policies; fix them before mutating: %s", strings.Join(res.KilledBy, ", "))
 	}
-	if st != engine.Survived {
-		return fmt.Errorf("tests fail on the unmodified policies; fix them before mutating")
+	if len(names) == 0 {
+		return nil, fmt.Errorf("no tests found; add test_ rules in _test.rego files")
 	}
-	return nil
+	return names, nil
 }
 
-func (p *project) Run(ctx context.Context, m engine.Mutation) (engine.Status, error) {
+func (p *project) Run(ctx context.Context, m engine.Mutation) (engine.Result, error) {
 	mods := make(map[string]*ast.Module, len(p.mods))
 	for f, mod := range p.mods {
 		mods[f] = mod
 	}
 	cp := p.mods[m.File].Copy()
 	if !apply(cp, m.Site) {
-		return engine.Invalid, fmt.Errorf("site %d not found in %s", m.Site, m.File)
+		err := fmt.Errorf("site %d not found in %s", m.Site, m.File)
+		return engine.Result{Status: engine.Invalid, Reason: err.Error()}, err
 	}
 	mods[m.File] = cp
-	return p.runTests(ctx, mods)
+	res, _ := p.runTests(ctx, mods)
+	return res, nil
 }
 
 // runTests reports Survived when all tests pass, Killed when any fails or
-// errors, and Invalid when the modules do not compile.
-func (p *project) runTests(ctx context.Context, mods map[string]*ast.Module) (engine.Status, error) {
+// errors, and Invalid when the modules do not compile. It also returns the
+// names of the tests that ran.
+func (p *project) runTests(ctx context.Context, mods map[string]*ast.Module) (engine.Result, []string) {
 	ch, err := tester.NewRunner().SetModules(mods).RunTests(ctx, nil)
 	if err != nil {
-		return engine.Invalid, nil
+		return engine.Result{Status: engine.Invalid, Reason: "do not compile: " + firstLine(err.Error())}, nil
 	}
-	status := engine.Survived
+	var names, failed []string
+	detail := ""
 	for r := range ch {
+		name := strings.TrimPrefix(r.Package, "data.") + "." + r.Name
+		names = append(names, name)
 		if r.Fail || r.Error != nil {
-			status = engine.Killed
+			failed = append(failed, name)
+			if detail == "" {
+				detail = name + " failed"
+				if r.Error != nil {
+					detail = name + " errored: " + firstLine(r.Error.Error())
+				}
+			}
 		}
 	}
+	sort.Strings(names)
+	sort.Strings(failed)
 	if ctx.Err() != nil {
-		return engine.Killed, nil // a mutant that hangs the tests counts as noticed
+		// A mutant that hangs the tests counts as noticed.
+		return engine.Result{Status: engine.Killed, Reason: "timed out before the tests finished"}, names
 	}
-	return status, nil
+	if len(failed) > 0 {
+		return engine.Result{
+			Status:   engine.Killed,
+			KilledBy: failed,
+			Reason:   fmt.Sprintf("%d of %d tests failed; %s", len(failed), len(names), detail),
+		}, names
+	}
+	return engine.Result{Status: engine.Survived, Reason: fmt.Sprintf("all %d tests still passed", len(names))}, names
+}
+
+func firstLine(s string) string {
+	s, _, _ = strings.Cut(strings.TrimSpace(s), "\n")
+	return s
 }
