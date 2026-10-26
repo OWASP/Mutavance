@@ -1,6 +1,7 @@
 package opa
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/open-policy-agent/opa/v1/ast"
@@ -36,9 +37,15 @@ func operatorNames(m *ast.Module) []string {
 	return out
 }
 
-func TestSitesFindsComparisonsAndNegation(t *testing.T) {
+func TestSitesFindsEveryOperatorInOrder(t *testing.T) {
 	got := sites(parse(t))
-	want := []string{"flip-comparison", "flip-comparison", "remove-not"}
+	want := []string{
+		"flip-comparison", "flip-comparison",
+		"remove-not",
+		"change-constant", "change-constant",
+		"remove-condition", "remove-condition",
+		"remove-rule", "remove-rule",
+	}
 	if len(got) != len(want) {
 		t.Fatalf("got %d sites, want %d: %+v", len(got), len(want), got)
 	}
@@ -78,7 +85,7 @@ func TestApplyRemovesNot(t *testing.T) {
 	if !apply(m, 2) {
 		t.Fatal("site 2 not found")
 	}
-	if n := len(sites(m)); n != 2 {
+	if n := len(sites(m)); n != 8 {
 		t.Errorf("expected the negation site to disappear, %d sites remain", n)
 	}
 }
@@ -96,5 +103,68 @@ func TestApplyDoesNotTouchOriginalCopy(t *testing.T) {
 	apply(cp, 2)
 	if len(sites(orig)) != before {
 		t.Error("mutating a copy changed the original module")
+	}
+}
+
+// mutateFirst applies the first site of the named operator to src and returns the result.
+func mutateFirst(t *testing.T, src, op string) string {
+	t.Helper()
+	m, err := ast.ParseModuleWithOpts("p.rego", src, ast.ParserOptions{RegoVersion: ast.RegoV1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range sites(m) {
+		if s.op.name == op {
+			if !apply(m, s.index) {
+				t.Fatalf("site %d not found", s.index)
+			}
+			return m.String()
+		}
+	}
+	t.Fatalf("no %s site in %q", op, src)
+	return ""
+}
+
+func TestNewOperators(t *testing.T) {
+	tests := []struct {
+		name, op, src string
+		want          []string
+		notWant       []string
+	}{
+		{"number", "change-constant", "package p\n\nr if input.n > 100\n", []string{"101"}, []string{"100"}},
+		{"string", "change-constant", "package p\n\nr if input.role == \"admin\"\n", []string{"admin_mutated"}, nil},
+		{"boolean", "change-constant", "package p\n\nr if input.ok == true\n", []string{"equal(input.ok, false)"}, []string{"equal(input.ok, true)"}},
+		{"condition", "remove-condition", "package p\n\nr if {\n\tinput.a == 1\n\tinput.b == 2\n}\n", []string{"input.b"}, []string{"input.a"}},
+		{"rule", "remove-rule", "package p\n\nr if input.a == 1\n\ns if input.b == 2\n", []string{"s = true"}, []string{"r = true"}},
+		{"default", "change-default", "package p\n\ndefault allow := false\n\nallow if input.a == 1\n", []string{"default allow := true"}, nil},
+		{"string check", "swap-string-check", "package p\n\nr if startswith(input.s, \"a\")\n", []string{"endswith"}, []string{"startswith"}},
+		{"membership", "negate-membership", "package p\n\nr if input.role in {\"a\", \"b\"}\n", []string{"not"}, nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := mutateFirst(t, tc.src, tc.op)
+			for _, w := range tc.want {
+				if !strings.Contains(got, w) {
+					t.Errorf("want %q in mutated module:\n%s", w, got)
+				}
+			}
+			for _, w := range tc.notWant {
+				if strings.Contains(got, w) {
+					t.Errorf("did not want %q in mutated module:\n%s", w, got)
+				}
+			}
+		})
+	}
+}
+
+func TestConditionsAreNotRemovedFromSingleExpressionRules(t *testing.T) {
+	m, err := ast.ParseModuleWithOpts("p.rego", "package p\n\nr if input.a == 1\n", ast.ParserOptions{RegoVersion: ast.RegoV1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range sites(m) {
+		if s.op.name == "remove-condition" {
+			t.Errorf("unexpected remove-condition site: %+v", s)
+		}
 	}
 }

@@ -33,10 +33,10 @@ func TestStrongSuiteKillsEveryMutant(t *testing.T) {
 
 func TestWeakSuiteLeavesKnownSurvivors(t *testing.T) {
 	r := run(t, "../../../testdata/document-access-weak-tests")
-	if r.Total != 5 || r.Killed != 1 || r.Survived != 4 {
-		t.Fatalf("want 5 total / 1 killed / 4 survived, got %+v", r)
+	if r.Total != 16 || r.Killed != 4 || r.Survived != 12 {
+		t.Fatalf("want 16 total / 4 killed / 12 survived, got %+v", r)
 	}
-	wantLines := map[int]bool{10: true, 11: true, 12: true, 15: true}
+	wantLines := map[int]bool{9: true, 10: true, 11: true, 12: true, 15: true}
 	for _, o := range r.Outcomes {
 		if o.Status == "survived" && !wantLines[o.Line] {
 			t.Errorf("unexpected survivor at line %d: %s", o.Line, o.Desc)
