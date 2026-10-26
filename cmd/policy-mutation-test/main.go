@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/cvas22/policy-mutation-test/internal/core"
@@ -21,7 +22,7 @@ var engines = map[string]engine.Engine{
 
 func main() {
 	if len(os.Args) < 3 || os.Args[1] != "run" {
-		fmt.Fprintln(os.Stderr, "usage: policy-mutation-test run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose]")
+		fmt.Fprintln(os.Stderr, "usage: policy-mutation-test run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose] [--details]")
 		os.Exit(2)
 	}
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
@@ -31,6 +32,7 @@ func main() {
 	workers := fs.Int("workers", runtime.NumCPU(), "parallel mutants")
 	timeout := fs.Duration("timeout", 30*time.Second, "per-mutant timeout")
 	verbose := fs.Bool("verbose", false, "log progress to stderr")
+	details := fs.Bool("details", false, "list the tests that ran and the reason for every mutant (text format)")
 	dir := os.Args[2]
 	if err := fs.Parse(os.Args[3:]); err != nil {
 		os.Exit(2)
@@ -62,6 +64,8 @@ func main() {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			os.Exit(2)
 		}
+	} else if *details {
+		printDetails(r)
 	} else {
 		fmt.Printf("Mutants: %d   Killed: %d   Survived: %d   Invalid: %d\nScore: %.0f%%\n",
 			r.Total, r.Killed, r.Survived, r.Invalid, r.Score)
@@ -76,5 +80,39 @@ func main() {
 	}
 	if r.Score < *minScore {
 		os.Exit(1)
+	}
+}
+
+// printDetails writes the full text report: the tests that ran on the
+// unmodified policies, then every mutant grouped by outcome with the reason.
+func printDetails(r *core.Report) {
+	fmt.Printf("Tests run on the unmodified policies (%d, all passing):\n", len(r.Tests))
+	for _, t := range r.Tests {
+		fmt.Println("  " + t)
+	}
+	fmt.Printf("\nMutants: %d   Killed: %d   Survived: %d   Invalid: %d\nScore: %.0f%%\n",
+		r.Total, r.Killed, r.Survived, r.Invalid, r.Score)
+	for _, g := range []struct{ status, title string }{
+		{"killed", "Killed (a test noticed the change)"},
+		{"survived", "Survived (no test failed: missing or weak test)"},
+		{"invalid", "Invalid (could not be run, not scored)"},
+	} {
+		first := true
+		for _, o := range r.Outcomes {
+			if o.Status != g.status {
+				continue
+			}
+			if first {
+				fmt.Printf("\n%s:\n", g.title)
+				first = false
+			}
+			fmt.Printf("  %s:%d  %s [%s]\n", o.File, o.Line, o.Desc, o.Operator)
+			if len(o.KilledBy) > 0 {
+				fmt.Printf("      failed tests: %s\n", strings.Join(o.KilledBy, ", "))
+			}
+			if o.Reason != "" {
+				fmt.Printf("      %s\n", o.Reason)
+			}
+		}
 	}
 }
