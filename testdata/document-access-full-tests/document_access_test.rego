@@ -10,3 +10,5 @@ test_editor_locked_denied if not access.allow with input as {"role": "editor", "
 test_oversized_document_flagged if access.too_large with input as {"size": 101}
 test_limit_size_not_flagged if not access.too_large with input as {"size": 100}
 test_tiny_document_not_flagged if not access.too_large with input as {"size": 1}
+
+test_viewer_read_denied if not access.allow with input as {"role": "viewer", "action": "read"}
