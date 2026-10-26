@@ -21,6 +21,13 @@ whether the tests would catch a policy that was weakened. Mutation testing is a
 well-known technique for ordinary code; this project applies it to policy
 languages.
 
+## Community and adoption
+
+- **Questions and bugs:** [open an issue](https://github.com/cvas22/policy-mutation-testing/issues/new). Include the command you ran and `decascan --version`.
+- **Contributing:** see [CONTRIBUTING.md](https://github.com/cvas22/policy-mutation-testing/blob/main/CONTRIBUTING.md).
+- **Star the repo** if it's useful. Stars are how other teams find it.
+- **Want to be featured as an adopter or user?** [Raise a request!](https://github.com/cvas22/policy-mutation-testing/issues/new?title=Adopter%3A+) Or see [ADOPTERS.md](https://github.com/cvas22/policy-mutation-testing/blob/main/ADOPTERS.md).
+
 ## Quick start
 
 Requires Go 1.26 or newer. No `opa` binary is needed; OPA is built in.
