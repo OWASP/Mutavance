@@ -27,7 +27,7 @@ languages.
 - **Security reports:** see [SECURITY.md](SECURITY.md) rather than opening a public issue.
 - **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Star the repo** if it's useful. Stars are how other teams find it.
-- **Want to be featured as an adopter or user?** [Raise an issue!](https://github.com/cvas22/policy-mutation-test/issues/new?template=adopter.md) Or see [ADOPTERS.md](ADOPTERS.md).
+- **Want to be featured as an adopter or user?** [Raise a request!](https://github.com/cvas22/policy-mutation-test/issues/new?template=adopter.md) Or see [ADOPTERS.md](ADOPTERS.md).
 
 ## Quick start
 
