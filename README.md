@@ -151,6 +151,13 @@ sample under `testdata/` with a test that checks the expected scores. See
 - Engine auto-detection and a SARIF output format.
 - Prebuilt release binaries and a GitHub Action.
 
+## Community
+
+Questions, bugs and ideas go in [issues](https://github.com/cvas22/policy-mutation-test/issues).
+If the project is useful to you, a star on the repository helps others find it.
+
+Want to be featured as an adopter or user? [Raise an issue](https://github.com/cvas22/policy-mutation-test/issues/new?template=adopter.md).
+
 ## Contributing
 
 Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
