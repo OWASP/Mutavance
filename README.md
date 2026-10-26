@@ -23,10 +23,11 @@ languages.
 
 ## Community and adoption
 
-- **Questions and bugs:** [open an issue](https://github.com/cvas22/policy-mutation-testing/issues/new). Include the command you ran and `decascan --version`.
-- **Contributing:** see [CONTRIBUTING.md](https://github.com/cvas22/policy-mutation-testing/blob/main/CONTRIBUTING.md).
+- **Questions and bugs:** [open an issue](https://github.com/cvas22/policy-mutation-test/issues/new/choose). Include the command you ran and its output.
+- **Security reports:** see [SECURITY.md](SECURITY.md) rather than opening a public issue.
+- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Star the repo** if it's useful. Stars are how other teams find it.
-- **Want to be featured as an adopter or user?** [Raise a request!](https://github.com/cvas22/policy-mutation-testing/issues/new?title=Adopter%3A+) Or see [ADOPTERS.md](https://github.com/cvas22/policy-mutation-testing/blob/main/ADOPTERS.md).
+- **Want to be featured as an adopter or user?** [Raise an issue!](https://github.com/cvas22/policy-mutation-test/issues/new?template=adopter.md) Or see [ADOPTERS.md](ADOPTERS.md).
 
 ## Quick start
 
@@ -157,13 +158,6 @@ sample under `testdata/` with a test that checks the expected scores. See
 - Kyverno, Conftest/Gatekeeper and Cedar adapters.
 - Engine auto-detection and a SARIF output format.
 - Prebuilt release binaries and a GitHub Action.
-
-## Community
-
-Questions, bugs and ideas go in [issues](https://github.com/cvas22/policy-mutation-test/issues).
-If the project is useful to you, a star on the repository helps others find it.
-
-Want to be featured as an adopter or user? [Raise an issue](https://github.com/cvas22/policy-mutation-test/issues/new?template=adopter.md).
 
 ## Contributing
 
