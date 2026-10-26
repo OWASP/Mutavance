@@ -57,6 +57,16 @@ func TestBaselineFailureIsReported(t *testing.T) {
 	}
 }
 
+func TestLegacyV0SyntaxIsMutated(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "p.rego", "package p\n\ndefault allow = false\n\nallow {\n\tinput.role == \"admin\"\n}\n")
+	write(t, dir, "p_test.rego", "package p_test\n\nimport data.p\n\ntest_admin {\n\tp.allow with input as {\"role\": \"admin\"}\n}\n")
+	r := run(t, dir)
+	if r.Total != 1 || r.Killed != 1 || r.Invalid != 0 {
+		t.Fatalf("want 1 mutant killed, got %+v", r)
+	}
+}
+
 func TestLoadRejectsEmptyDirectory(t *testing.T) {
 	if _, err := (opa.Engine{}).Load(t.TempDir()); err == nil {
 		t.Fatal("expected an error for a directory with no .rego files")

@@ -37,7 +37,7 @@ func (Engine) Load(dir string) (engine.Project, error) {
 		if err != nil {
 			return err
 		}
-		m, err := ast.ParseModuleWithOpts(path, string(src), ast.ParserOptions{RegoVersion: ast.RegoV1})
+		m, err := parseModule(path, string(src))
 		if err != nil {
 			return fmt.Errorf("parse %s: %w", path, err)
 		}
@@ -66,6 +66,19 @@ func (Engine) Load(dir string) (engine.Project, error) {
 		}
 	}
 	return p, nil
+}
+
+// parseModule parses src as Rego v1 and falls back to v0 for older policies,
+// such as the Gatekeeper library. The error reported is the v1 one.
+func parseModule(path, src string) (*ast.Module, error) {
+	m, err := ast.ParseModuleWithOpts(path, src, ast.ParserOptions{RegoVersion: ast.RegoV1})
+	if err == nil {
+		return m, nil
+	}
+	if m0, err0 := ast.ParseModuleWithOpts(path, src, ast.ParserOptions{RegoVersion: ast.RegoV0}); err0 == nil {
+		return m0, nil
+	}
+	return nil, err
 }
 
 func (p *project) Mutations() []engine.Mutation { return p.mutations }
