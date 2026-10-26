@@ -124,6 +124,9 @@ var operators = []operator{
 				return false
 			}
 			for j, c := range r.Body {
+				if definesVariable(c) {
+					continue
+				}
 				out = append(out, mutation{rowOf(c.Location), fmt.Sprintf("removed condition `%s`", c),
 					func() { r.Body = append(r.Body[:j:j], r.Body[j+1:]...) }})
 			}
@@ -183,6 +186,15 @@ var operators = []operator{
 		}
 		return out
 	}},
+}
+
+// definesVariable reports whether e introduces a variable that later
+// expressions rely on. Removing it only produces a policy that does not compile.
+func definesVariable(e *ast.Expr) bool {
+	if _, ok := e.Terms.(*ast.SomeDecl); ok {
+		return true
+	}
+	return opName(e) == "assign"
 }
 
 // changedConstant returns a replacement for a number, string or boolean term, or nil.

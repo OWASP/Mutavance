@@ -168,3 +168,20 @@ func TestConditionsAreNotRemovedFromSingleExpressionRules(t *testing.T) {
 		}
 	}
 }
+
+func TestConditionsThatDefineVariablesAreNotRemoved(t *testing.T) {
+	src := "package p\n\nr if {\n\tx := input.a\n\tsome i\n\tinput.b[i] == x\n}\n"
+	m, err := ast.ParseModuleWithOpts("p.rego", src, ast.ParserOptions{RegoVersion: ast.RegoV1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var removed []string
+	for _, s := range sites(m) {
+		if s.op.name == "remove-condition" {
+			removed = append(removed, s.desc)
+		}
+	}
+	if len(removed) != 1 || !strings.Contains(removed[0], "input.b") {
+		t.Errorf("want only the comparison to be removable, got %v", removed)
+	}
+}
