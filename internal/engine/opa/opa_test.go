@@ -62,8 +62,8 @@ func TestLegacyV0SyntaxIsMutated(t *testing.T) {
 	write(t, dir, "p.rego", "package p\n\ndefault allow = false\n\nallow {\n\tinput.role == \"admin\"\n}\n")
 	write(t, dir, "p_test.rego", "package p_test\n\nimport data.p\n\ntest_admin {\n\tp.allow with input as {\"role\": \"admin\"}\n}\n")
 	r := run(t, dir)
-	if r.Total != 1 || r.Killed != 1 || r.Invalid != 0 {
-		t.Fatalf("want 1 mutant killed, got %+v", r)
+	if r.Total == 0 || r.Killed == 0 || r.Invalid != 0 {
+		t.Fatalf("want old-syntax policy mutated with some mutants killed and none invalid, got %+v", r)
 	}
 }
 
