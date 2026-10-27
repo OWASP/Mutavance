@@ -10,9 +10,11 @@ policies, such as flipping `==` to `!=` or removing a `not`, and runs your exist
 tests against each broken copy. Every change your tests fail to notice points to a
 missing test.
 
-> **Status: early prototype.** Rego (OPA) only, two mutation operators, tested on
-> small sample policies. It has not been run against real-world policy repositories
-> yet. Expect rough edges and breaking changes.
+> **Status: early prototype.** Rego (OPA) only, eight mutation operators. It has been
+> run on the Gatekeeper library's general policies, but expect rough edges and
+> breaking changes.
+
+![Usage and results](docs/screenshots/overview.png)
 
 ## Why
 
@@ -71,6 +73,8 @@ policy-mutation-test run <policy-dir> [flags]
   --min-score  exit with status 1 if the score is below this percentage
   --workers    mutants to run in parallel (default: number of CPUs)
   --timeout    per-mutant timeout (default 30s)
+  --verbose    log progress to stderr
+  --details    list the tests that ran and why each mutant was killed, survived or invalid
 ```
 
 Exit status: `0` success, `1` score below `--min-score`, `2` usage or load error.
@@ -100,7 +104,7 @@ Fail the build when the tests are too weak:
 policy-mutation-test run ./policies --min-score 80
 ```
 
-Rego files must use v1 syntax (`if`, `contains`). Tests are the usual `test_*` rules
+Rego v1 and legacy v0 syntax are both accepted. Tests are the usual `test_*` rules
 in `*_test.rego` files. The tests must pass on the unmodified policies, otherwise the
 run stops with an error.
 
@@ -120,20 +124,26 @@ Current mutation operators:
 |---|---|
 | `flip-comparison` | `==`/`!=`, `<`/`>=`, `>`/`<=` |
 | `remove-not` | drops a `not` |
+| `change-constant` | number +1, string suffixed, boolean negated (inside comparisons) |
+| `remove-condition` | drops one condition from a rule with two or more |
+| `remove-rule` | drops a non-default rule |
+| `change-default` | negates a boolean `default` |
+| `swap-string-check` | `startswith` / `endswith` |
+| `negate-membership` | negates an `in` / membership check |
 
 Some mutants may behave identically to the original policy (equivalent mutants). Those
 show up as survivors that no test could ever catch; ignore them.
 
 ## Known limitations
 
-- Rego only, and only Rego v1 syntax.
-- Only comparison flips and `not` removal are mutated. Rules, constants and boolean
-  logic are not touched yet.
+- Rego only.
+- Constants are mutated only inside comparisons.
 - Each mutant runs the whole test suite; there is no per-test selection, so large
   policy sets take longer.
 - Policies are evaluated with OPA's real built-ins, including ones that can read the
   environment or call the network. Run on trusted policies only.
-- Validated so far only on the small samples in `testdata/`, not on real policy repos.
+- Validated on the samples in `testdata/` and the Gatekeeper library's `src/general`
+  policies, not yet on other real policy repos.
 
 ## Project layout
 
@@ -154,7 +164,7 @@ sample under `testdata/` with a test that checks the expected scores. See
 
 ## Roadmap
 
-- More Rego mutation operators (drop a condition, change a constant).
+- More Rego mutation operators and fewer equivalent mutants.
 - Kyverno, Conftest/Gatekeeper and Cedar adapters.
 - Engine auto-detection and a SARIF output format.
 - Prebuilt release binaries and a GitHub Action.
