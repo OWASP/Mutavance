@@ -27,7 +27,7 @@ jobs:
       - name: Test
         run: go test ./...
       - name: Build
-        run: go build ./cmd/policy-mutation-test
+        run: go build ./cmd/mutavance
 
   lint:
     runs-on: ubuntu-latest

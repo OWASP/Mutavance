@@ -1,14 +1,14 @@
 # Contributing
 
-Thanks for your interest in improving policy-mutation-test.
+Thanks for your interest in improving mutavance.
 
 ## Development setup
 
 You need Go 1.26 or newer.
 
 ```
-git clone https://github.com/cvas22/policy-mutation-test
-cd policy-mutation-test
+git clone https://github.com/cvas22/mutavance
+cd mutavance
 make test
 ```
 
@@ -43,7 +43,7 @@ it applies to (`match`), how to change one (`apply`), and how to describe the ch
 1. Create `internal/engine/<name>/` implementing `engine.Engine` and `engine.Project`
    (see `internal/engine/engine.go`). `Project.Run` must be safe for concurrent use and
    must not modify the files on disk.
-2. Register it in the `engines` map in `cmd/policy-mutation-test/main.go`.
+2. Register it in the `engines` map in `cmd/mutavance/main.go`.
 3. Add two samples under `testdata/`: one whose tests kill every mutant and one whose
    tests leave known survivors, plus a test asserting those results.
 4. Document the engine in the README.

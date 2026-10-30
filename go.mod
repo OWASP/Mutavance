@@ -1,4 +1,4 @@
-module github.com/cvas22/policy-mutation-test
+module github.com/cvas22/mutavance
 
 go 1.26.0
 

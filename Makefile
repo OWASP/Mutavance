@@ -1,7 +1,7 @@
 .PHONY: build test vet fmt fmt-check check
 
 build:
-	go build -o policy-mutation-test ./cmd/policy-mutation-test
+	go build -o mutavance ./cmd/mutavance
 
 test:
 	go test ./...

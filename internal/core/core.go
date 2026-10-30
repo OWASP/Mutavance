@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/cvas22/policy-mutation-test/internal/engine"
+	"github.com/cvas22/mutavance/internal/engine"
 )
 
 type Outcome struct {

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/logo-wordmark.svg" alt="policy-mutation-test" width="560">
+  <img src="assets/logo-wordmark.svg" alt="mutavance" width="560">
 </p>
 
-[![CI](https://github.com/cvas22/policy-mutation-test/actions/workflows/ci.yml/badge.svg)](https://github.com/cvas22/policy-mutation-test/actions/workflows/ci.yml)
+[![CI](https://github.com/cvas22/mutavance/actions/workflows/ci.yml/badge.svg)](https://github.com/cvas22/mutavance/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 Mutation testing for policy-as-code. It makes small deliberate mistakes in your
@@ -25,26 +25,26 @@ languages.
 
 ## Community and adoption
 
-- **Questions and bugs:** [open an issue](https://github.com/cvas22/policy-mutation-test/issues/new/choose). Include the command you ran and its output.
+- **Questions and bugs:** [open an issue](https://github.com/cvas22/mutavance/issues/new/choose). Include the command you ran and its output.
 - **Security reports:** see [SECURITY.md](SECURITY.md) rather than opening a public issue.
 - **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Star the repo** if it's useful. Stars are how other teams find it.
-- **Want to be featured as an adopter or user?** [Raise a request!](https://github.com/cvas22/policy-mutation-test/issues/new?template=adopter.md) Or see [ADOPTERS.md](ADOPTERS.md).
+- **Want to be featured as an adopter or user?** [Raise a request!](https://github.com/cvas22/mutavance/issues/new?template=adopter.md) Or see [ADOPTERS.md](ADOPTERS.md).
 
 ## Quick start
 
 Requires Go 1.26 or newer. No `opa` binary is needed; OPA is built in.
 
 ```
-go install github.com/cvas22/policy-mutation-test/cmd/policy-mutation-test@latest
-policy-mutation-test run ./policies
+go install github.com/cvas22/mutavance/cmd/mutavance@latest
+mutavance run ./policies
 ```
 
 Or from a checkout:
 
 ```
 make build
-./policy-mutation-test run testdata/document-access-weak-tests
+./mutavance run testdata/document-access-weak-tests
 ```
 
 Example output:
@@ -66,7 +66,7 @@ line and the survivor disappears.
 ## Usage
 
 ```
-policy-mutation-test run <policy-dir> [flags]
+mutavance run <policy-dir> [flags]
 
   --engine     policy engine (default "opa")
   --format     text or json (default "text")
@@ -101,7 +101,7 @@ site within `file`. Paths are printed as given on the command line.
 Fail the build when the tests are too weak:
 
 ```
-policy-mutation-test run ./policies --min-score 80
+mutavance run ./policies --min-score 80
 ```
 
 Rego v1 and legacy v0 syntax are both accepted. Tests are the usual `test_*` rules
@@ -148,7 +148,7 @@ show up as survivors that no test could ever catch; ignore them.
 ## Project layout
 
 ```
-cmd/policy-mutation-test/   command-line entry point
+cmd/mutavance/   command-line entry point
 internal/core/              runs mutants in parallel and computes the score
 internal/engine/            the adapter interface every policy language implements
 internal/engine/opa/        Rego adapter and mutation operators
@@ -158,7 +158,7 @@ testdata/                   sample policies with strong and weak test suites
 ## Adding a policy engine
 
 Implement `engine.Engine` and `engine.Project` from `internal/engine/engine.go`,
-register the engine in `cmd/policy-mutation-test/main.go`, and add a strong and a weak
+register the engine in `cmd/mutavance/main.go`, and add a strong and a weak
 sample under `testdata/` with a test that checks the expected scores. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 

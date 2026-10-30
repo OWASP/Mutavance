@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cvas22/policy-mutation-test/internal/core"
-	"github.com/cvas22/policy-mutation-test/internal/engine/opa"
+	"github.com/cvas22/mutavance/internal/core"
+	"github.com/cvas22/mutavance/internal/engine/opa"
 )
 
 func run(t *testing.T, dir string) *core.Report {

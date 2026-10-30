@@ -14,7 +14,7 @@ import (
 	"github.com/open-policy-agent/opa/v1/ast"
 	"github.com/open-policy-agent/opa/v1/tester"
 
-	"github.com/cvas22/policy-mutation-test/internal/engine"
+	"github.com/cvas22/mutavance/internal/engine"
 )
 
 // Engine implements engine.Engine for Rego.
