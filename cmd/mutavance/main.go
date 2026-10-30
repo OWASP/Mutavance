@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cvas22/policy-mutation-test/internal/core"
-	"github.com/cvas22/policy-mutation-test/internal/engine"
-	"github.com/cvas22/policy-mutation-test/internal/engine/opa"
+	"github.com/cvas22/mutavance/internal/core"
+	"github.com/cvas22/mutavance/internal/engine"
+	"github.com/cvas22/mutavance/internal/engine/opa"
 )
 
 var engines = map[string]engine.Engine{
@@ -22,7 +22,7 @@ var engines = map[string]engine.Engine{
 
 func main() {
 	if len(os.Args) < 3 || os.Args[1] != "run" {
-		fmt.Fprintln(os.Stderr, "usage: policy-mutation-test run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose] [--details]")
+		fmt.Fprintln(os.Stderr, "usage: mutavance run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose] [--details]")
 		os.Exit(2)
 	}
 	fs := flag.NewFlagSet("run", flag.ExitOnError)

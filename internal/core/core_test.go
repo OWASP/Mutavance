@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cvas22/policy-mutation-test/internal/core"
-	"github.com/cvas22/policy-mutation-test/internal/engine"
+	"github.com/cvas22/mutavance/internal/core"
+	"github.com/cvas22/mutavance/internal/engine"
 )
 
 // fake is a Project whose per-mutation results are scripted by Site number.

@@ -9,7 +9,7 @@ labels: bug
 **What you expected**
 
 **How to reproduce**
-Policy, tests and the exact command (`policy-mutation-test run ...`).
+Policy, tests and the exact command (`mutavance run ...`).
 
 **Version**
 Output of `go version` and the commit or tag of this tool.
