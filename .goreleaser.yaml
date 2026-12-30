@@ -1,0 +1,36 @@
+version: 2
+
+project_name: mutavance
+
+builds:
+  - main: ./cmd/mutavance
+    binary: mutavance
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  disable: true
+
+release:
+  # Release notes are written by hand from CHANGELOG.md. If the release
+  # already exists, keep its notes and only add the binaries.
+  mode: keep-existing

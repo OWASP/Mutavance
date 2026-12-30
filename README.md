@@ -76,12 +76,18 @@ languages.
 
 ## 🚀 Quick start
 
-Requires Go 1.26 or newer. No `opa` binary is needed; OPA is built in.
+No `opa` binary is needed; OPA is built in.
+
+Download a prebuilt binary for Linux, macOS or Windows from the
+[latest release](https://github.com/OWASP/Mutavance/releases/latest), or install
+with Go 1.26 or newer:
 
 ```
 go install github.com/OWASP/Mutavance/cmd/mutavance@latest
 mutavance run ./policies
 ```
+
+`mutavance version` prints the installed version.
 
 Or from a checkout:
 

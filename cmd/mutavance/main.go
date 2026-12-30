@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -16,13 +17,20 @@ import (
 	"github.com/OWASP/Mutavance/internal/engine/opa"
 )
 
+// version is set at release time with -ldflags "-X main.version=...".
+var version string
+
 var engines = map[string]engine.Engine{
 	"opa": opa.Engine{},
 }
 
 func main() {
+	if len(os.Args) == 2 && (os.Args[1] == "version" || os.Args[1] == "--version") {
+		fmt.Println("mutavance", versionString())
+		return
+	}
 	if len(os.Args) < 3 || os.Args[1] != "run" {
-		fmt.Fprintln(os.Stderr, "usage: mutavance run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose] [--details]")
+		fmt.Fprintln(os.Stderr, "usage: mutavance version | mutavance run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose] [--details]")
 		os.Exit(2)
 	}
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
@@ -115,4 +123,16 @@ func printDetails(r *core.Report) {
 			}
 		}
 	}
+}
+
+// versionString returns the release version, the module version for
+// go install builds, or "dev" for local builds.
+func versionString() string {
+	if version != "" {
+		return version
+	}
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		return bi.Main.Version
+	}
+	return "dev"
 }
