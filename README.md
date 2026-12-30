@@ -207,7 +207,7 @@ Exit status: `0` success, `1` score below `--min-score`, `2` usage or load error
 }
 ```
 
-`status` is `killed`, `survived` or `invalid`. `site` is the index of the mutation
+`status` is `killed`, `survived`, `invalid` or `timeout`. `site` is the index of the mutation
 site within `file`. Paths are printed as given on the command line.
 
 ### Using it in CI
@@ -228,9 +228,13 @@ run stops with an error.
 2. Run the tests once on the original policies as a baseline.
 3. For each mutation site, copy the syntax tree, change that one node, and run the
    tests in-process.
-4. A mutant is **killed** if any test fails or errors (or times out), **survived** if
-   all tests pass, and **invalid** if the result does not compile.
-5. Score is `killed / (killed + survived)`.
+4. A mutant is **killed** if any test fails or errors, **survived** if all tests pass,
+   **invalid** if the result does not compile, and **timeout** if the tests don't
+   finish within `--timeout`. Rego always terminates, so a timeout means the limit
+   is too tight, not that a test caught the change.
+5. Score is `killed / (killed + survived)`. Invalid and timed-out mutants are not
+   scored. The run stops with an error if the tests on the unmodified policies
+   already take longer than `--timeout`.
 
 Current mutation operators:
 

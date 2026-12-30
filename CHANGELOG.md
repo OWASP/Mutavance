@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- A `--timeout` that was too short counted every mutant as killed and reported a
+  100% score. Timed-out mutants now get their own `timeout` status and aren't
+  scored, and the run stops if the baseline tests don't fit in the timeout ([#7]).
+
 ## [0.1.1] - 2026-12-30
 
 ### Added
@@ -35,3 +40,4 @@ First release, now as an OWASP project at github.com/OWASP/Mutavance.
 [Unreleased]: https://github.com/OWASP/Mutavance/compare/v0.1.1...HEAD
 [0.1.1]: https://github.com/OWASP/Mutavance/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/OWASP/Mutavance/releases/tag/v0.1.0
+[#7]: https://github.com/OWASP/Mutavance/issues/7

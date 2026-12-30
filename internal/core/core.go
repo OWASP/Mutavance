@@ -3,6 +3,7 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -26,7 +27,8 @@ type Report struct {
 	Killed   int       `json:"killed"`
 	Survived int       `json:"survived"`
 	Invalid  int       `json:"invalid"`
-	Score    float64   `json:"score"` // killed / (killed + survived), as a percentage
+	TimedOut int       `json:"timed_out"` // hit --timeout; not scored, like invalid
+	Score    float64   `json:"score"`     // killed / (killed + survived), as a percentage
 	Outcomes []Outcome `json:"outcomes"`
 }
 
@@ -49,7 +51,14 @@ func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
 		log.Error("baseline failed", "err", err)
 		return nil, err
 	}
-	log.Info("baseline passed", "tests", len(tests), "took", time.Since(began).Round(time.Millisecond))
+	took := time.Since(began)
+	log.Info("baseline passed", "tests", len(tests), "took", took.Round(time.Millisecond))
+	// If the unmodified policies already need longer than the timeout, every
+	// mutant would time out and nothing would be measured.
+	if took >= opts.Timeout {
+		return nil, fmt.Errorf("the tests take %s on the unmodified policies, longer than the %s timeout; raise --timeout",
+			took.Round(time.Millisecond), opts.Timeout)
+	}
 	for _, t := range tests {
 		log.Info("baseline test passed", "test", t)
 	}
@@ -81,6 +90,7 @@ func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
 				start := time.Now()
 				mctx, cancel := context.WithTimeout(ctx, opts.Timeout)
 				res, err := p.Run(mctx, muts[i])
+				timedOut := errors.Is(mctx.Err(), context.DeadlineExceeded)
 				cancel()
 				if err != nil {
 					res.Status = engine.Invalid
@@ -90,6 +100,12 @@ func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
 					log.Warn("mutant invalid", "file", muts[i].File, "line", muts[i].Line, "desc", muts[i].Desc, "err", err)
 				}
 				out[i] = Outcome{Mutation: muts[i], Status: res.Status.String(), KilledBy: res.KilledBy, Reason: res.Reason}
+				if timedOut && res.Status == engine.Killed {
+					// Rego always terminates, so running out of time says the
+					// timeout was too tight, not that a test caught the change.
+					out[i].Status = "timeout"
+					out[i].KilledBy = nil
+				}
 				log.Info("mutant done", "done", done.Add(1), "of", len(muts), "status", out[i].Status,
 					"operator", muts[i].Operator, "file", muts[i].File, "line", muts[i].Line, "desc", muts[i].Desc,
 					"killed_by", strings.Join(out[i].KilledBy, ","), "reason", out[i].Reason,
@@ -111,6 +127,8 @@ func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
 		switch o.Status {
 		case "killed":
 			r.Killed++
+		case "timeout":
+			r.TimedOut++
 		case "survived":
 			r.Survived++
 		default:
@@ -133,7 +151,7 @@ func Run(ctx context.Context, p engine.Project, opts Options) (*Report, error) {
 			log.Info("test kill count", "test", t, "killed", kills[t])
 		}
 	}
-	log.Info("run complete", "total", r.Total, "killed", r.Killed, "survived", r.Survived, "invalid", r.Invalid,
+	log.Info("run complete", "total", r.Total, "killed", r.Killed, "timed_out", r.TimedOut, "survived", r.Survived, "invalid", r.Invalid,
 		"score", fmt.Sprintf("%.0f%%", r.Score), "took", time.Since(began).Round(time.Millisecond))
 	return r, nil
 }
