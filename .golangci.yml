@@ -1,0 +1,17 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  # Defaults: errcheck, govet, ineffassign, staticcheck, unused.
+  enable:
+    - errorlint
+    - misspell
+    - nolintlint
+    - unconvert
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

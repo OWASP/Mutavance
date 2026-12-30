@@ -1,0 +1,184 @@
+<p align="center">
+  <img src="assets/logo-wordmark.svg" alt="mutavance" width="560">
+</p>
+
+[![CI](https://github.com/OWASP/Mutavance/actions/workflows/ci.yml/badge.svg)](https://github.com/OWASP/Mutavance/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
+Mutation testing for policy-as-code. It makes small deliberate mistakes in your
+policies, such as flipping `==` to `!=` or removing a `not`, and runs your existing
+tests against each broken copy. Every change your tests fail to notice points to a
+missing test.
+
+> **Status: early prototype.** Rego (OPA) only, eight mutation operators. It has been
+> run on the Gatekeeper library's general policies, but expect rough edges and
+> breaking changes.
+
+![Usage and results](docs/screenshots/overview.png)
+
+## Why
+
+Passing policy tests only show that the cases you wrote work. They do not show
+whether the tests would catch a policy that was weakened. Mutation testing is a
+well-known technique for ordinary code; this project applies it to policy
+languages.
+
+## Community and adoption
+
+- **Questions and bugs:** [open an issue](https://github.com/OWASP/Mutavance/issues/new/choose). Include the command you ran and its output.
+- **Security reports:** see [SECURITY.md](SECURITY.md) rather than opening a public issue.
+- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Star the repo** if it's useful. Stars are how other teams find it.
+- **Want to be featured as an adopter or user?** [Raise a request!](https://github.com/OWASP/Mutavance/issues/new?template=adopter.md) Or see [ADOPTERS.md](ADOPTERS.md).
+
+## Quick start
+
+Requires Go 1.26 or newer. No `opa` binary is needed; OPA is built in.
+
+```
+go install github.com/OWASP/Mutavance/cmd/mutavance@latest
+mutavance run ./policies
+```
+
+Or from a checkout:
+
+```
+make build
+./mutavance run testdata/document-access-weak-tests
+```
+
+Example output:
+
+```
+Mutants: 5   Killed: 1   Survived: 4   Invalid: 0
+Score: 20%
+
+Survivors (no test failed):
+  document_access.rego:10  replaced equal with neq
+  document_access.rego:11  replaced equal with neq
+  document_access.rego:12  removed `not`
+  document_access.rego:15  replaced gt with lte
+```
+
+Each survivor is a change that left every test green. Add a test that exercises that
+line and the survivor disappears.
+
+## Usage
+
+```
+mutavance run <policy-dir> [flags]
+
+  --engine     policy engine (default "opa")
+  --format     text or json (default "text")
+  --min-score  exit with status 1 if the score is below this percentage
+  --workers    mutants to run in parallel (default: number of CPUs)
+  --timeout    per-mutant timeout (default 30s)
+  --verbose    log progress to stderr
+  --details    list the tests that ran and why each mutant was killed, survived or invalid
+```
+
+Exit status: `0` success, `1` score below `--min-score`, `2` usage or load error.
+
+### JSON output
+
+`--format json` prints one JSON object, which is easier to feed into CI dashboards:
+
+```json
+{
+  "total": 5, "killed": 1, "survived": 4, "invalid": 0, "score": 20,
+  "outcomes": [
+    {"file": "document_access.rego", "line": 10, "operator": "flip-comparison",
+     "desc": "replaced equal with neq", "site": 1, "status": "survived"}
+  ]
+}
+```
+
+`status` is `killed`, `survived` or `invalid`. `site` is the index of the mutation
+site within `file`. Paths are printed as given on the command line.
+
+### Using it in CI
+
+Fail the build when the tests are too weak:
+
+```
+mutavance run ./policies --min-score 80
+```
+
+Rego v1 and legacy v0 syntax are both accepted. Tests are the usual `test_*` rules
+in `*_test.rego` files. The tests must pass on the unmodified policies, otherwise the
+run stops with an error.
+
+## How it works
+
+1. Parse every `.rego` file with OPA's own parser.
+2. Run the tests once on the original policies as a baseline.
+3. For each mutation site, copy the syntax tree, change that one node, and run the
+   tests in-process.
+4. A mutant is **killed** if any test fails or errors (or times out), **survived** if
+   all tests pass, and **invalid** if the result does not compile.
+5. Score is `killed / (killed + survived)`.
+
+Current mutation operators:
+
+| Operator | Change |
+|---|---|
+| `flip-comparison` | `==`/`!=`, `<`/`>=`, `>`/`<=` |
+| `remove-not` | drops a `not` |
+| `change-constant` | number +1, string suffixed, boolean negated (inside comparisons) |
+| `remove-condition` | drops one condition from a rule with two or more |
+| `remove-rule` | drops a non-default rule |
+| `change-default` | negates a boolean `default` |
+| `swap-string-check` | `startswith` / `endswith` |
+| `negate-membership` | negates an `in` / membership check |
+
+Some mutants may behave identically to the original policy (equivalent mutants). Those
+show up as survivors that no test could ever catch; ignore them.
+
+## Known limitations
+
+- Rego only.
+- Constants are mutated only inside comparisons.
+- Each mutant runs the whole test suite; there is no per-test selection, so large
+  policy sets take longer.
+- Policies are evaluated with OPA's real built-ins, including ones that can read the
+  environment or call the network. Run on trusted policies only.
+- Validated on the samples in `testdata/` and the Gatekeeper library's `src/general`
+  policies, not yet on other real policy repos.
+
+## Project layout
+
+```
+cmd/mutavance/   command-line entry point
+internal/core/              runs mutants in parallel and computes the score
+internal/engine/            the adapter interface every policy language implements
+internal/engine/opa/        Rego adapter and mutation operators
+testdata/                   sample policies with strong and weak test suites
+```
+
+## Adding a policy engine
+
+Implement `engine.Engine` and `engine.Project` from `internal/engine/engine.go`,
+register the engine in `cmd/mutavance/main.go`, and add a strong and a weak
+sample under `testdata/` with a test that checks the expected scores. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Roadmap
+
+- More Rego mutation operators and fewer equivalent mutants.
+- Kyverno, Conftest/Gatekeeper and Cedar adapters.
+- Engine auto-detection and a SARIF output format.
+- Prebuilt release binaries and a GitHub Action.
+
+## Contributing
+
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
+and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, see
+[SECURITY.md](SECURITY.md).
+
+## Maintainers
+
+See [MAINTAINERS.md](MAINTAINERS.md).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

@@ -1,0 +1,118 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/OWASP/Mutavance/internal/core"
+	"github.com/OWASP/Mutavance/internal/engine"
+	"github.com/OWASP/Mutavance/internal/engine/opa"
+)
+
+var engines = map[string]engine.Engine{
+	"opa": opa.Engine{},
+}
+
+func main() {
+	if len(os.Args) < 3 || os.Args[1] != "run" {
+		fmt.Fprintln(os.Stderr, "usage: mutavance run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose] [--details]")
+		os.Exit(2)
+	}
+	fs := flag.NewFlagSet("run", flag.ExitOnError)
+	eng := fs.String("engine", "opa", "policy engine")
+	format := fs.String("format", "text", "text or json")
+	minScore := fs.Float64("min-score", 0, "exit 1 if the mutation score is below this percentage")
+	workers := fs.Int("workers", runtime.NumCPU(), "parallel mutants")
+	timeout := fs.Duration("timeout", 30*time.Second, "per-mutant timeout")
+	verbose := fs.Bool("verbose", false, "log progress to stderr")
+	details := fs.Bool("details", false, "list the tests that ran and the reason for every mutant (text format)")
+	dir := os.Args[2]
+	if err := fs.Parse(os.Args[3:]); err != nil {
+		os.Exit(2)
+	}
+
+	e, ok := engines[*eng]
+	if !ok {
+		fmt.Fprintf(os.Stderr, "unknown engine %q\n", *eng)
+		os.Exit(2)
+	}
+	var logger *slog.Logger
+	if *verbose {
+		logger = slog.New(slog.NewTextHandler(os.Stderr, nil))
+		logger.Info("starting", "engine", *eng, "dir", dir, "format", *format, "min-score", *minScore)
+	}
+	p, err := e.Load(dir)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(2)
+	}
+	r, err := core.Run(context.Background(), p, core.Options{Workers: *workers, Timeout: *timeout, Logger: logger})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(2)
+	}
+
+	if *format == "json" {
+		if err := json.NewEncoder(os.Stdout).Encode(r); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(2)
+		}
+	} else if *details {
+		printDetails(r)
+	} else {
+		fmt.Printf("Mutants: %d   Killed: %d   Survived: %d   Invalid: %d\nScore: %.0f%%\n",
+			r.Total, r.Killed, r.Survived, r.Invalid, r.Score)
+		if r.Survived > 0 {
+			fmt.Println("\nSurvivors (no test failed):")
+			for _, o := range r.Outcomes {
+				if o.Status == "survived" {
+					fmt.Printf("  %s:%d  %s\n", o.File, o.Line, o.Desc)
+				}
+			}
+		}
+	}
+	if r.Score < *minScore {
+		os.Exit(1)
+	}
+}
+
+// printDetails writes the full text report: the tests that ran on the
+// unmodified policies, then every mutant grouped by outcome with the reason.
+func printDetails(r *core.Report) {
+	fmt.Printf("Tests run on the unmodified policies (%d, all passing):\n", len(r.Tests))
+	for _, t := range r.Tests {
+		fmt.Println("  " + t)
+	}
+	fmt.Printf("\nMutants: %d   Killed: %d   Survived: %d   Invalid: %d\nScore: %.0f%%\n",
+		r.Total, r.Killed, r.Survived, r.Invalid, r.Score)
+	for _, g := range []struct{ status, title string }{
+		{"killed", "Killed (a test noticed the change)"},
+		{"survived", "Survived (no test failed: missing or weak test)"},
+		{"invalid", "Invalid (could not be run, not scored)"},
+	} {
+		first := true
+		for _, o := range r.Outcomes {
+			if o.Status != g.status {
+				continue
+			}
+			if first {
+				fmt.Printf("\n%s:\n", g.title)
+				first = false
+			}
+			fmt.Printf("  %s:%d  %s [%s]\n", o.File, o.Line, o.Desc, o.Operator)
+			if len(o.KilledBy) > 0 {
+				fmt.Printf("      failed tests: %s\n", strings.Join(o.KilledBy, ", "))
+			}
+			if o.Reason != "" {
+				fmt.Printf("      %s\n", o.Reason)
+			}
+		}
+	}
+}

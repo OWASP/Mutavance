@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 200" width="880" height="200" role="img" aria-labelledby="t">
+  <title id="t">mutavance</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4F52C8"/>
+      <stop offset="1" stop-color="#2B2E7A"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(10 10) scale(0.35)">
+    <path d="M256 32 L448 104 V248 C448 368 360 450 256 488 C152 450 64 368 64 248 V104 Z" fill="url(#g)"/>
+    <rect x="148" y="200" width="216" height="36" rx="18" fill="#FFFFFF"/>
+    <rect x="148" y="276" width="216" height="36" rx="18" fill="#FFFFFF"/>
+    <line x1="322" y1="148" x2="190" y2="364" stroke="#2B2E7A" stroke-width="62" stroke-linecap="round"/>
+    <line x1="322" y1="148" x2="190" y2="364" stroke="#FF8A3D" stroke-width="34" stroke-linecap="round"/>
+  </g>
+  <text x="200" y="112" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="64" font-weight="700" fill="#4F52C8">mutavance</text>
+  <text x="202" y="156" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" fill="#8A8FB5">Which policy changes do your tests miss?</text>
+</svg>
