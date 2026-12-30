@@ -1,0 +1,50 @@
+name: Traffic
+
+# GitHub keeps traffic stats for 14 days. This saves them every day, along with
+# release download counts and star/fork counts, as CSV files on the `traffic`
+# branch so the history is kept.
+#
+# Needs a TRAFFIC_TOKEN secret: a fine-grained token for this repo with
+# "Administration: read". GITHUB_TOKEN can't read traffic data.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: traffic
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out the traffic branch
+        run: |
+          if git ls-remote --exit-code --heads origin traffic >/dev/null; then
+            git fetch --depth=1 origin traffic
+            git worktree add data FETCH_HEAD
+          else
+            git worktree add --orphan -b traffic data
+          fi
+      - name: Fetch stats
+        env:
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/traffic.py "${{ github.repository }}" data
+      - name: Commit
+        working-directory: data
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Traffic stats for $(date -u +%F)"
+          git push origin HEAD:refs/heads/traffic
