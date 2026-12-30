@@ -1,9 +1,52 @@
 <p align="center">
-  <img src="assets/logo-wordmark.svg" alt="OWASP Mutavance" width="560">
+  <a href="https://github.com/OWASP/Mutavance">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg" />
+      <img src="assets/banner-light.svg" alt="OWASP | Mutavance" width="100%" />
+    </picture>
+  </a>
 </p>
 
+<div align="center">
+
+# OWASP Mutavance
+
+</div>
+
+<p align="center">
+  🛡️ <strong>An OWASP project</strong> · mutation testing for <strong>policy-as-code</strong>
+</p>
+
+<p align="center">
+  <strong>Your policy tests pass. Would they notice if the policy got weaker?</strong><br/>
+  Mutavance breaks your policies on purpose and shows every change your tests miss.
+</p>
+
+<div align="center">
+
+[![GitHub stars](https://img.shields.io/github/stars/OWASP/Mutavance?style=social)](https://github.com/OWASP/Mutavance) [![GitHub forks](https://img.shields.io/github/forks/OWASP/Mutavance?style=social)](https://github.com/OWASP/Mutavance/fork)
+
+</div>
+
+<p align="center">
+  <a href="https://github.com/OWASP/Mutavance"><img src="https://img.shields.io/badge/%E2%AD%90%20Star%20on%20GitHub-OWASP%2FMutavance-f5c518?style=for-the-badge&logo=github&logoColor=white&labelColor=24292f" alt="Star OWASP Mutavance on GitHub" /></a>
+  <a href="#-quick-start"><img src="https://img.shields.io/badge/go%20install-mutavance-00add8?style=for-the-badge&logo=go&logoColor=white&labelColor=24292f" alt="go install mutavance" /></a>
+  <a href="https://pkg.go.dev/github.com/OWASP/Mutavance"><img src="https://img.shields.io/badge/docs-pkg.go.dev-4f52c8?style=for-the-badge&logo=go&logoColor=white&labelColor=24292f" alt="Go package docs" /></a>
+</p>
+
+---
+
 [![CI](https://github.com/OWASP/Mutavance/actions/workflows/ci.yml/badge.svg)](https://github.com/OWASP/Mutavance/actions/workflows/ci.yml)
+[![Go version](https://img.shields.io/github/go-mod/go-version/OWASP/Mutavance)](go.mod)
+[![Go Report Card](https://goreportcard.com/badge/github.com/OWASP/Mutavance)](https://goreportcard.com/report/github.com/OWASP/Mutavance)
+[![Go Reference](https://pkg.go.dev/badge/github.com/OWASP/Mutavance.svg)](https://pkg.go.dev/github.com/OWASP/Mutavance)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![OWASP](https://img.shields.io/badge/OWASP-Project-000000.svg)](https://owasp.org/)
+[![Policy engine](https://img.shields.io/badge/policy%20engine-OPA%20%2F%20Rego-7d9199.svg)](https://www.openpolicyagent.org/)
+
+> **Created and led by [Srinivas Chippagiri](https://github.com/cvas22).** See [MAINTAINERS.md](MAINTAINERS.md).
+
+> **⭐ If Mutavance helps you trust your policy tests, [star the repo](https://github.com/OWASP/Mutavance). Stars are how other teams find it.**
 
 Mutation testing for policy-as-code. It makes small deliberate mistakes in your
 policies, such as flipping `==` to `!=` or removing a `not`, and runs your existing
@@ -16,14 +59,14 @@ missing test.
 
 ![Usage and results](docs/screenshots/overview.png)
 
-## Why
+## 🤔 Why
 
 Passing policy tests only show that the cases you wrote work. They do not show
 whether the tests would catch a policy that was weakened. Mutation testing is a
 well-known technique for ordinary code; this project applies it to policy
 languages.
 
-## Community and adoption
+## 🤝 Community and adoption
 
 - **Questions and bugs:** [open an issue](https://github.com/OWASP/Mutavance/issues/new/choose). Include the command you ran and its output.
 - **Security reports:** see [SECURITY.md](SECURITY.md) rather than opening a public issue.
@@ -31,7 +74,7 @@ languages.
 - **Star the repo** if it's useful. Stars are how other teams find it.
 - **Want to be featured as an adopter or user?** [Raise a request!](https://github.com/OWASP/Mutavance/issues/new?template=adopter.md) Or see [ADOPTERS.md](ADOPTERS.md).
 
-## Quick start
+## 🚀 Quick start
 
 Requires Go 1.26 or newer. No `opa` binary is needed; OPA is built in.
 
@@ -63,7 +106,7 @@ Survivors (no test failed):
 Each survivor is a change that left every test green. Add a test that exercises that
 line and the survivor disappears.
 
-## Usage
+## 🧰 Usage
 
 ```
 mutavance run <policy-dir> [flags]
@@ -108,7 +151,7 @@ Rego v1 and legacy v0 syntax are both accepted. Tests are the usual `test_*` rul
 in `*_test.rego` files. The tests must pass on the unmodified policies, otherwise the
 run stops with an error.
 
-## How it works
+## ⚙️ How it works
 
 1. Parse every `.rego` file with OPA's own parser.
 2. Run the tests once on the original policies as a baseline.
@@ -134,7 +177,7 @@ Current mutation operators:
 Some mutants may behave identically to the original policy (equivalent mutants). Those
 show up as survivors that no test could ever catch; ignore them.
 
-## Known limitations
+## ⚠️ Known limitations
 
 - Rego only.
 - Constants are mutated only inside comparisons.
@@ -145,40 +188,40 @@ show up as survivors that no test could ever catch; ignore them.
 - Validated on the samples in `testdata/` and the Gatekeeper library's `src/general`
   policies, not yet on other real policy repos.
 
-## Project layout
+## 🗂️ Project layout
 
 ```
-cmd/mutavance/   command-line entry point
+cmd/mutavance/              command-line entry point
 internal/core/              runs mutants in parallel and computes the score
 internal/engine/            the adapter interface every policy language implements
 internal/engine/opa/        Rego adapter and mutation operators
 testdata/                   sample policies with strong and weak test suites
 ```
 
-## Adding a policy engine
+## 🧩 Adding a policy engine
 
 Implement `engine.Engine` and `engine.Project` from `internal/engine/engine.go`,
 register the engine in `cmd/mutavance/main.go`, and add a strong and a weak
 sample under `testdata/` with a test that checks the expected scores. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Roadmap
+## 🗺️ Roadmap
 
 - More Rego mutation operators and fewer equivalent mutants.
 - Kyverno, Conftest/Gatekeeper and Cedar adapters.
 - Engine auto-detection and a SARIF output format.
 - Prebuilt release binaries and a GitHub Action.
 
-## Contributing
+## 🙌 Contributing
 
 Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
 and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, see
 [SECURITY.md](SECURITY.md).
 
-## Maintainers
+## 👥 Maintainers
 
 See [MAINTAINERS.md](MAINTAINERS.md).
 
-## License
+## 📄 License
 
 Apache License 2.0. See [LICENSE](LICENSE).
