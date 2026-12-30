@@ -99,14 +99,22 @@ make build
 Example output:
 
 ```
-Mutants: 5   Killed: 1   Survived: 4   Invalid: 0
-Score: 20%
+Mutants: 16   Killed: 4   Survived: 12   Invalid: 0
+Score: 25%
 
 Survivors (no test failed):
-  document_access.rego:10  replaced equal with neq
-  document_access.rego:11  replaced equal with neq
-  document_access.rego:12  removed `not`
-  document_access.rego:15  replaced gt with lte
+  testdata/document-access-weak-tests/document_access.rego:9  removed rule `allow`
+  testdata/document-access-weak-tests/document_access.rego:10  replaced equal with neq
+  testdata/document-access-weak-tests/document_access.rego:10  changed constant "editor" to "editor_mutated"
+  testdata/document-access-weak-tests/document_access.rego:10  removed condition `equal(input.role, "editor")`
+  testdata/document-access-weak-tests/document_access.rego:11  replaced equal with neq
+  testdata/document-access-weak-tests/document_access.rego:11  changed constant "read" to "read_mutated"
+  testdata/document-access-weak-tests/document_access.rego:11  removed condition `equal(input.action, "read")`
+  testdata/document-access-weak-tests/document_access.rego:12  removed `not`
+  testdata/document-access-weak-tests/document_access.rego:12  removed condition `not input.locked`
+  testdata/document-access-weak-tests/document_access.rego:15  replaced gt with lte
+  testdata/document-access-weak-tests/document_access.rego:15  changed constant 100 to 101
+  testdata/document-access-weak-tests/document_access.rego:15  removed rule `too_large`
 ```
 
 Each survivor is a change that left every test green. Add a test that exercises that
@@ -148,10 +156,10 @@ Mutants: 8   Killed: 4   Survived: 4   Invalid: 0
 Score: 50%
 
 Survivors (no test failed):
-  policy.rego:7  changed constant "DELETE" to "DELETE_mutated"
-  policy.rego:6  removed condition `equal(input.user.role, "admin")`
-  policy.rego:7  removed condition `neq(input.request.method, "DELETE")`
   policy.rego:3  changed default of allow from false to true
+  policy.rego:6  removed condition `equal(input.user.role, "admin")`
+  policy.rego:7  changed constant "DELETE" to "DELETE_mutated"
+  policy.rego:7  removed condition `neq(input.request.method, "DELETE")`
 ```
 
 Nothing checks that non-admins are denied or that DELETE is blocked. Add those two
@@ -180,7 +188,7 @@ Score: 100%
 ## 🧰 Usage
 
 ```
-mutavance run <policy-dir> [flags]
+mutavance run <policy-dir> [flags]    (flags can also go before the directory)
 
   --engine     policy engine (default "opa")
   --format     text or json (default "text")
@@ -191,7 +199,10 @@ mutavance run <policy-dir> [flags]
   --details    list the tests that ran and why each mutant was killed, survived or invalid
 ```
 
-Exit status: `0` success, `1` score below `--min-score`, `2` usage or load error.
+Exit status: `0` success, `1` score below `--min-score`, `2` usage or load error
+(including an unknown `--engine` or `--format`).
+
+The text report lists survivors by file and line.
 
 ### JSON output
 
@@ -199,16 +210,20 @@ Exit status: `0` success, `1` score below `--min-score`, `2` usage or load error
 
 ```json
 {
-  "total": 5, "killed": 1, "survived": 4, "invalid": 0, "score": 20,
+  "tests": ["documents.access_test.test_admin_allowed", "documents.access_test.test_guest_denied"],
+  "total": 16, "killed": 4, "survived": 12, "invalid": 0, "score": 25,
   "outcomes": [
-    {"file": "document_access.rego", "line": 10, "operator": "flip-comparison",
-     "desc": "replaced equal with neq", "site": 1, "status": "survived"}
+    {"file": "testdata/document-access-weak-tests/document_access.rego", "line": 10,
+     "operator": "flip-comparison", "desc": "replaced equal with neq", "site": 1,
+     "status": "survived", "reason": "all 2 tests still passed"}
   ]
 }
 ```
 
 `status` is `killed`, `survived`, `invalid` or `timeout`. `site` is the index of the mutation
-site within `file`. Paths are printed as given on the command line.
+site within `file`; outcomes keep site order. `tests` lists the tests that passed
+on the unmodified policies, and killed mutants carry `killed_by`. Paths are printed
+as given on the command line.
 
 ### Using it in CI
 

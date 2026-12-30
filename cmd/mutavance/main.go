@@ -1,14 +1,17 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -24,55 +27,98 @@ var engines = map[string]engine.Engine{
 	"opa": opa.Engine{},
 }
 
+const usage = "usage: mutavance version | mutavance run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose] [--details]"
+
+// runFlags holds the parsed arguments of the run command.
+type runFlags struct {
+	dir      string
+	engine   string
+	format   string
+	minScore float64
+	workers  int
+	timeout  time.Duration
+	verbose  bool
+	details  bool
+}
+
+// parseRun parses the arguments after "run". Flags may come before or after
+// the policy directory.
+func parseRun(args []string) (runFlags, error) {
+	var f runFlags
+	fs := flag.NewFlagSet("run", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.StringVar(&f.engine, "engine", "opa", "policy engine")
+	fs.StringVar(&f.format, "format", "text", "text or json")
+	fs.Float64Var(&f.minScore, "min-score", 0, "exit 1 if the mutation score is below this percentage")
+	fs.IntVar(&f.workers, "workers", runtime.NumCPU(), "parallel mutants")
+	fs.DurationVar(&f.timeout, "timeout", 30*time.Second, "per-mutant timeout")
+	fs.BoolVar(&f.verbose, "verbose", false, "log progress to stderr")
+	fs.BoolVar(&f.details, "details", false, "list the tests that ran and the reason for every mutant (text format)")
+
+	// flag stops at the first non-flag argument, so parse again after each one.
+	var dirs []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return f, err
+		}
+		args = fs.Args()
+		if len(args) == 0 {
+			break
+		}
+		dirs = append(dirs, args[0])
+		args = args[1:]
+	}
+	if len(dirs) != 1 {
+		return f, fmt.Errorf("expected one policy directory, got %d", len(dirs))
+	}
+	f.dir = dirs[0]
+	if f.format != "text" && f.format != "json" {
+		return f, fmt.Errorf("unknown format %q, want text or json", f.format)
+	}
+	if _, ok := engines[f.engine]; !ok {
+		return f, fmt.Errorf("unknown engine %q", f.engine)
+	}
+	return f, nil
+}
+
 func main() {
 	if len(os.Args) == 2 && (os.Args[1] == "version" || os.Args[1] == "--version") {
 		fmt.Println("mutavance", versionString())
 		return
 	}
-	if len(os.Args) < 3 || os.Args[1] != "run" {
-		fmt.Fprintln(os.Stderr, "usage: mutavance version | mutavance run <policy-dir> [--engine opa] [--format text|json] [--min-score N] [--workers N] [--timeout 30s] [--verbose] [--details]")
+	if len(os.Args) < 2 || os.Args[1] != "run" {
+		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}
-	fs := flag.NewFlagSet("run", flag.ExitOnError)
-	eng := fs.String("engine", "opa", "policy engine")
-	format := fs.String("format", "text", "text or json")
-	minScore := fs.Float64("min-score", 0, "exit 1 if the mutation score is below this percentage")
-	workers := fs.Int("workers", runtime.NumCPU(), "parallel mutants")
-	timeout := fs.Duration("timeout", 30*time.Second, "per-mutant timeout")
-	verbose := fs.Bool("verbose", false, "log progress to stderr")
-	details := fs.Bool("details", false, "list the tests that ran and the reason for every mutant (text format)")
-	dir := os.Args[2]
-	if err := fs.Parse(os.Args[3:]); err != nil {
+	f, err := parseRun(os.Args[2:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}
-
-	e, ok := engines[*eng]
-	if !ok {
-		fmt.Fprintf(os.Stderr, "unknown engine %q\n", *eng)
-		os.Exit(2)
-	}
+	e := engines[f.engine]
 	var logger *slog.Logger
-	if *verbose {
+	if f.verbose {
 		logger = slog.New(slog.NewTextHandler(os.Stderr, nil))
-		logger.Info("starting", "engine", *eng, "dir", dir, "format", *format, "min-score", *minScore)
+		logger.Info("starting", "engine", f.engine, "dir", f.dir, "format", f.format, "min-score", f.minScore)
 	}
-	p, err := e.Load(dir)
+	p, err := e.Load(f.dir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(2)
 	}
-	r, err := core.Run(context.Background(), p, core.Options{Workers: *workers, Timeout: *timeout, Logger: logger})
+	r, err := core.Run(context.Background(), p, core.Options{Workers: f.workers, Timeout: f.timeout, Logger: logger})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(2)
 	}
 
-	if *format == "json" {
+	if f.format == "json" {
 		if err := json.NewEncoder(os.Stdout).Encode(r); err != nil {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			os.Exit(2)
 		}
-	} else if *details {
+	} else if f.details {
 		printDetails(r)
 	} else {
 		fmt.Printf("Mutants: %d   Killed: %d   Survived: %d   Invalid: %d\nScore: %.0f%%\n",
@@ -80,14 +126,14 @@ func main() {
 		printTimedOut(r)
 		if r.Survived > 0 {
 			fmt.Println("\nSurvivors (no test failed):")
-			for _, o := range r.Outcomes {
+			for _, o := range byLocation(r.Outcomes) {
 				if o.Status == "survived" {
 					fmt.Printf("  %s:%d  %s\n", o.File, o.Line, o.Desc)
 				}
 			}
 		}
 	}
-	if r.Score < *minScore {
+	if r.Score < f.minScore {
 		os.Exit(1)
 	}
 }
@@ -109,7 +155,7 @@ func printDetails(r *core.Report) {
 		{"timeout", "Timed out (not scored, raise --timeout)"},
 	} {
 		first := true
-		for _, o := range r.Outcomes {
+		for _, o := range byLocation(r.Outcomes) {
 			if o.Status != g.status {
 				continue
 			}
@@ -126,6 +172,16 @@ func printDetails(r *core.Report) {
 			}
 		}
 	}
+}
+
+// byLocation returns the outcomes sorted by file and line, for the text
+// report. The JSON report keeps mutation-site order.
+func byLocation(out []core.Outcome) []core.Outcome {
+	sorted := slices.Clone(out)
+	slices.SortStableFunc(sorted, func(a, b core.Outcome) int {
+		return cmp.Or(strings.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line))
+	})
+	return sorted
 }
 
 // versionString returns the release version, the module version for
