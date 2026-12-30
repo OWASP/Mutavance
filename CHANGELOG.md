@@ -5,9 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-30
+
 ### Added
 - Prebuilt binaries for Linux, macOS and Windows (amd64 and arm64) on each release.
 - `mutavance version` command.
+- Daily workflow that saves traffic, download and star counts to the `traffic` branch.
 
 ## [0.1.0] - 2026-12-30
 
@@ -29,5 +32,6 @@ First release, now as an OWASP project at github.com/OWASP/Mutavance.
 ### Changed
 - Module path is now `github.com/OWASP/Mutavance`.
 
-[Unreleased]: https://github.com/OWASP/Mutavance/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/OWASP/Mutavance/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/OWASP/Mutavance/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/OWASP/Mutavance/releases/tag/v0.1.0
