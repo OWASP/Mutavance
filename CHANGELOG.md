@@ -5,10 +5,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-30
+
+First release, now as an OWASP project at github.com/OWASP/Mutavance.
+
 ### Added
-- `run` command with the OPA/Rego engine.
-- Mutation operators: `flip-comparison` and `remove-not`.
+- `run` command with the OPA/Rego engine. OPA is built in, no `opa` binary needed.
+- Eight mutation operators: `flip-comparison`, `remove-not`, `change-constant`,
+  `remove-condition`, `remove-rule`, `change-default`, `swap-string-check` and
+  `negate-membership`.
+- Rego v1 and legacy v0 syntax.
 - Text and JSON reports, `--min-score` exit status, parallel execution and timeouts.
+- `--verbose` progress logging and `--details` to show which tests ran and why each
+  mutant was killed, survived or invalid.
 - Strong and weak sample policies with known-answer tests.
 - Project files: license, README, contributing guide, code of conduct, security
   policy, maintainers, CODEOWNERS, issue and PR templates, CI and dependabot.
+
+### Changed
+- Module path is now `github.com/OWASP/Mutavance`.
+
+[Unreleased]: https://github.com/OWASP/Mutavance/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/OWASP/Mutavance/releases/tag/v0.1.0
