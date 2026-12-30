@@ -106,6 +106,71 @@ Survivors (no test failed):
 Each survivor is a change that left every test green. Add a test that exercises that
 line and the survivor disappears.
 
+### 🧪 Try it in a minute
+
+No checkout needed. After `go install`, make a policy with one happy-path test:
+
+```
+mkdir mutavance-try && cd mutavance-try
+
+cat > policy.rego <<'EOF'
+package example
+
+default allow := false
+
+allow if {
+	input.user.role == "admin"
+	input.request.method != "DELETE"
+}
+EOF
+
+cat > policy_test.rego <<'EOF'
+package example
+
+test_admin_can_read if {
+	allow with input as {"user": {"role": "admin"}, "request": {"method": "GET"}}
+}
+EOF
+
+mutavance run .
+```
+
+The test passes, but half the mutants survive:
+
+```
+Mutants: 8   Killed: 4   Survived: 4   Invalid: 0
+Score: 50%
+
+Survivors (no test failed):
+  policy.rego:7  changed constant "DELETE" to "DELETE_mutated"
+  policy.rego:6  removed condition `equal(input.user.role, "admin")`
+  policy.rego:7  removed condition `neq(input.request.method, "DELETE")`
+  policy.rego:3  changed default of allow from false to true
+```
+
+Nothing checks that non-admins are denied or that DELETE is blocked. Add those two
+cases and run it again:
+
+```
+cat >> policy_test.rego <<'EOF'
+
+test_non_admin_denied if {
+	not allow with input as {"user": {"role": "viewer"}, "request": {"method": "GET"}}
+}
+
+test_admin_cannot_delete if {
+	not allow with input as {"user": {"role": "admin"}, "request": {"method": "DELETE"}}
+}
+EOF
+
+mutavance run .
+```
+
+```
+Mutants: 8   Killed: 8   Survived: 0   Invalid: 0
+Score: 100%
+```
+
 ## 🧰 Usage
 
 ```
