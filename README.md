@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo-wordmark.svg" alt="mutavance" width="560">
+  <img src="assets/logo-wordmark.svg" alt="OWASP Mutavance" width="560">
 </p>
 
 [![CI](https://github.com/OWASP/Mutavance/actions/workflows/ci.yml/badge.svg)](https://github.com/OWASP/Mutavance/actions/workflows/ci.yml)
