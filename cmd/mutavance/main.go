@@ -77,6 +77,7 @@ func main() {
 	} else {
 		fmt.Printf("Mutants: %d   Killed: %d   Survived: %d   Invalid: %d\nScore: %.0f%%\n",
 			r.Total, r.Killed, r.Survived, r.Invalid, r.Score)
+		printTimedOut(r)
 		if r.Survived > 0 {
 			fmt.Println("\nSurvivors (no test failed):")
 			for _, o := range r.Outcomes {
@@ -100,10 +101,12 @@ func printDetails(r *core.Report) {
 	}
 	fmt.Printf("\nMutants: %d   Killed: %d   Survived: %d   Invalid: %d\nScore: %.0f%%\n",
 		r.Total, r.Killed, r.Survived, r.Invalid, r.Score)
+	printTimedOut(r)
 	for _, g := range []struct{ status, title string }{
 		{"killed", "Killed (a test noticed the change)"},
 		{"survived", "Survived (no test failed: missing or weak test)"},
 		{"invalid", "Invalid (could not be run, not scored)"},
+		{"timeout", "Timed out (not scored, raise --timeout)"},
 	} {
 		first := true
 		for _, o := range r.Outcomes {
@@ -135,4 +138,12 @@ func versionString() string {
 		return bi.Main.Version
 	}
 	return "dev"
+}
+
+// printTimedOut warns about mutants that hit --timeout. They are left out of
+// the score, so a timeout that is too tight can't make weak tests look good.
+func printTimedOut(r *core.Report) {
+	if r.TimedOut > 0 {
+		fmt.Printf("Timed out: %d (not scored; raise --timeout)\n", r.TimedOut)
+	}
 }

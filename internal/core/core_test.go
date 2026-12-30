@@ -3,6 +3,7 @@ package core_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -103,5 +104,50 @@ func TestReportCarriesTestsAndPerMutantDetails(t *testing.T) {
 	}
 	if o := r.Outcomes[1]; len(o.KilledBy) != 0 || o.Reason != "reason survived" {
 		t.Errorf("survived outcome has wrong details: %+v", o)
+	}
+}
+
+// slow is a Project whose baseline takes a fixed time and whose mutants block
+// until their context ends, then report killed, like the OPA engine does.
+type slow struct{ baseline time.Duration }
+
+func (s slow) Baseline(context.Context) ([]string, error) {
+	time.Sleep(s.baseline)
+	return []string{"pkg.test_a"}, nil
+}
+
+func (slow) Mutations() []engine.Mutation {
+	return []engine.Mutation{{File: "p.rego", Line: 1, Site: 0}, {File: "p.rego", Line: 2, Site: 1}}
+}
+
+func (slow) Run(ctx context.Context, m engine.Mutation) (engine.Result, error) {
+	if m.Site == 0 {
+		return engine.Result{Status: engine.Survived}, nil
+	}
+	<-ctx.Done()
+	return engine.Result{Status: engine.Killed, Reason: "timed out before the tests finished"}, nil
+}
+
+func TestTimeoutShorterThanBaselineIsAnError(t *testing.T) {
+	_, err := core.Run(context.Background(), slow{baseline: 20 * time.Millisecond},
+		core.Options{Workers: 1, Timeout: 5 * time.Millisecond})
+	if err == nil || !strings.Contains(err.Error(), "raise --timeout") {
+		t.Fatalf("want a timeout error before mutating, got %v", err)
+	}
+}
+
+func TestTimedOutMutantsAreNotScored(t *testing.T) {
+	r, err := core.Run(context.Background(), slow{}, core.Options{Workers: 2, Timeout: 50 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Killed != 0 || r.TimedOut != 1 || r.Survived != 1 {
+		t.Fatalf("unexpected counts: %+v", r)
+	}
+	if r.Outcomes[1].Status != "timeout" {
+		t.Errorf("status = %q, want timeout", r.Outcomes[1].Status)
+	}
+	if r.Score != 0 {
+		t.Errorf("score = %v, want 0 (a timeout must not count as a kill)", r.Score)
 	}
 }
