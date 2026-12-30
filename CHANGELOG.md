@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Prebuilt binaries for Linux, macOS and Windows (amd64 and arm64) on each release.
+- `mutavance version` command.
+
 ## [0.1.0] - 2026-12-30
 
 First release, now as an OWASP project at github.com/OWASP/Mutavance.
