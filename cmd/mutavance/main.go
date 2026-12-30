@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cvas22/mutavance/internal/core"
-	"github.com/cvas22/mutavance/internal/engine"
-	"github.com/cvas22/mutavance/internal/engine/opa"
+	"github.com/OWASP/Mutavance/internal/core"
+	"github.com/OWASP/Mutavance/internal/engine"
+	"github.com/OWASP/Mutavance/internal/engine/opa"
 )
 
 var engines = map[string]engine.Engine{

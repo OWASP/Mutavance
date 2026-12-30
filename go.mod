@@ -1,4 +1,4 @@
-module github.com/cvas22/mutavance
+module github.com/OWASP/Mutavance
 
 go 1.26.0
 

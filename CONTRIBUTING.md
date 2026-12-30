@@ -7,7 +7,7 @@ Thanks for your interest in improving mutavance.
 You need Go 1.26 or newer.
 
 ```
-git clone https://github.com/cvas22/mutavance
+git clone https://github.com/OWASP/Mutavance
 cd mutavance
 make test
 ```

@@ -2,7 +2,7 @@
   <img src="assets/logo-wordmark.svg" alt="mutavance" width="560">
 </p>
 
-[![CI](https://github.com/cvas22/mutavance/actions/workflows/ci.yml/badge.svg)](https://github.com/cvas22/mutavance/actions/workflows/ci.yml)
+[![CI](https://github.com/OWASP/Mutavance/actions/workflows/ci.yml/badge.svg)](https://github.com/OWASP/Mutavance/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 Mutation testing for policy-as-code. It makes small deliberate mistakes in your
@@ -25,18 +25,18 @@ languages.
 
 ## Community and adoption
 
-- **Questions and bugs:** [open an issue](https://github.com/cvas22/mutavance/issues/new/choose). Include the command you ran and its output.
+- **Questions and bugs:** [open an issue](https://github.com/OWASP/Mutavance/issues/new/choose). Include the command you ran and its output.
 - **Security reports:** see [SECURITY.md](SECURITY.md) rather than opening a public issue.
 - **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Star the repo** if it's useful. Stars are how other teams find it.
-- **Want to be featured as an adopter or user?** [Raise a request!](https://github.com/cvas22/mutavance/issues/new?template=adopter.md) Or see [ADOPTERS.md](ADOPTERS.md).
+- **Want to be featured as an adopter or user?** [Raise a request!](https://github.com/OWASP/Mutavance/issues/new?template=adopter.md) Or see [ADOPTERS.md](ADOPTERS.md).
 
 ## Quick start
 
 Requires Go 1.26 or newer. No `opa` binary is needed; OPA is built in.
 
 ```
-go install github.com/cvas22/mutavance/cmd/mutavance@latest
+go install github.com/OWASP/Mutavance/cmd/mutavance@latest
 mutavance run ./policies
 ```
 

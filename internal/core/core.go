@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/cvas22/mutavance/internal/engine"
+	"github.com/OWASP/Mutavance/internal/engine"
 )
 
 type Outcome struct {
