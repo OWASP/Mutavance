@@ -5,7 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Flags can go before or after the policy directory ([#8]).
+- An unknown `--format` is now a usage error (exit 2) instead of falling back to
+  text ([#9]).
+- The text report lists survivors by file and line ([#11]).
+
 ### Fixed
+- README example output matches what the tool prints today ([#10]).
 - A `--timeout` that was too short counted every mutant as killed and reported a
   100% score. Timed-out mutants now get their own `timeout` status and aren't
   scored, and the run stops if the baseline tests don't fit in the timeout ([#7]).
@@ -41,3 +48,7 @@ First release, now as an OWASP project at github.com/OWASP/Mutavance.
 [0.1.1]: https://github.com/OWASP/Mutavance/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/OWASP/Mutavance/releases/tag/v0.1.0
 [#7]: https://github.com/OWASP/Mutavance/issues/7
+[#8]: https://github.com/OWASP/Mutavance/issues/8
+[#9]: https://github.com/OWASP/Mutavance/issues/9
+[#10]: https://github.com/OWASP/Mutavance/issues/10
+[#11]: https://github.com/OWASP/Mutavance/issues/11
